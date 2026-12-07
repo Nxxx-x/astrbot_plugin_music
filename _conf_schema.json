@@ -97,63 +97,6 @@
         "type": "template_list",
         "hint": "每项对应一个音源。只有已添加且启用的音源会注册；添加新音源时请勿重复添加相同平台。",
         "templates": {
-            "netease": {
-                "name": "网易云音乐",
-                "items": {
-                    "priority": {
-                        "description": "优先级",
-                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
-                        "type": "int",
-                        "slider": {
-                            "min": 1,
-                            "max": 100,
-                            "step": 1
-                        },
-                        "default": 1
-                    },
-                    "enable": {
-                        "description": "启用此音源",
-                        "hint": "关闭后此音源不会参与命令匹配或搜索",
-                        "type": "bool",
-                        "default": true
-                    },
-                    "trigger_words": {
-                        "description": "触发词",
-                        "hint": "输入该音源的点歌触发词，支持定义多个触发词",
-                        "type": "list",
-                        "default": [
-                            "网易点歌"
-                        ]
-                    },
-                    "cookies": {
-                        "description": "Cookies",
-                        "hint": "预留的登录态配置；当前网易云音源实现暂不读取此字段。",
-                        "type": "text",
-                        "invisible": true,
-                        "default": ""
-                    },
-                    "proxy": {
-                        "description": "代理地址",
-                        "hint": "此地址仅用于该音源的网络请求；留空表示直连。示例：http://127.0.0.1:7890。",
-                        "type": "string",
-                        "default": ""
-                    },
-                    "enc_sec_key": {
-                        "description": "网易云评论密钥",
-                        "hint": "内置评论接口参数，请保持默认值。",
-                        "type": "string",
-                        "invisible": true,
-                        "default": "45c8bcb07e69c6b545d3045559bd300db897509b8720ee2b45a72bf2d3b216ddc77fb10daec4ca54b466f2da1ffac1e67e245fea9d842589dc402b92b262d3495b12165a721aed880bf09a0a99ff94c959d04e49085dc21c78bbbe8e3331827c0ef0035519e89f097511065643120cbc478f9c0af96400ba4649265781fc9079"
-                    },
-                    "enc_params": {
-                        "description": "网易云评论参数",
-                        "hint": "内置评论接口参数，请保持默认值。",
-                        "type": "string",
-                        "invisible": true,
-                        "default": "D33zyir4L/58v1qGPcIPjSee79KCzxBIBy507IYDB8EL7jEnp41aDIqpHBhowfQ6iT1Xoka8jD+0p44nRKNKUA0dv+n5RWPOO57dZLVrd+T1J/sNrTdzUhdHhoKRIgegVcXYjYu+CshdtCBe6WEJozBRlaHyLeJtGrABfMOEb4PqgI3h/uELC82S05NtewlbLZ3TOR/TIIhNV6hVTtqHDVHjkekrvEmJzT5pk1UY6r0="
-                    }
-                }
-            },
             "kuwo": {
                 "name": "酷我音乐",
                 "items": {
@@ -282,46 +225,6 @@
                     "proxy": {
                         "description": "代理地址",
                         "hint": "此地址仅用于该音源的网络请求；留空表示直连。示例：http://127.0.0.1:7890。",
-                        "type": "string",
-                        "default": ""
-                    }
-                }
-            },
-            "kugou": {
-                "name": "酷狗音乐",
-                "items": {
-                    "priority": {
-                        "description": "优先级",
-                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
-                        "type": "int",
-                        "slider": {
-                            "min": 1,
-                            "max": 100,
-                            "step": 1
-                        },
-                        "default": 30
-                    },
-                    "enable": {
-                        "description": "启用此音源",
-                        "type": "bool",
-                        "default": true
-                    },
-                    "trigger_words": {
-                        "description": "触发词",
-                        "hint": "直接通过酷狗音乐接口搜索和播放的点歌触发词。",
-                        "type": "list",
-                        "default": [
-                            "酷狗点歌"
-                        ]
-                    },
-                    "cookies": {
-                        "description": "酷狗 Cookies",
-                        "hint": "可选。提供酷狗登录态以访问受限歌曲",
-                        "type": "text",
-                        "default": ""
-                    },
-                    "proxy": {
-                        "description": "代理地址",
                         "type": "string",
                         "default": ""
                     }

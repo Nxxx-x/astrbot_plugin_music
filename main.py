@@ -95,22 +95,6 @@ class MusicPlugin(Star):
         finally:
             event.stop_event()
 
-    @filter.permission_type(filter.PermissionType.ADMIN)
-    @filter.command("登录酷狗")
-    async def login_kugou(self, event: AstrMessageEvent):
-        async def on_qr(image: bytes) -> None:
-            await event.send(
-                MessageChain([Plain("用酷狗扫码登录:"), Image.fromBytes(image)])
-            )
-
-        async def on_message(message: str) -> None:
-            await event.send(event.plain_result(message))
-
-        try:
-            await self.music_service.start_login("kugou", on_qr, on_message)
-        finally:
-            event.stop_event()
-
     @filter.command("一起听")
     async def share_listening_link(self, event: AstrMessageEvent):
         """发送听歌房链接。"""
@@ -118,7 +102,7 @@ class MusicPlugin(Star):
 
     @filter.command("点歌")
     async def search_song(self, event: AstrMessageEvent):
-        """点歌 <歌手歌名>, 也可用命令：网易点歌 NJ点歌 QQ点歌..."""
+        """点歌 <歌手歌名>, 也可用命令：酷我点歌 QQ点歌..."""
         # 此函数仅用于注册显示命令
         pass
 
@@ -149,15 +133,7 @@ class MusicPlugin(Star):
         source = route[1] if route else None
         if not self.music_service.players or (not is_generic_search and player is None):
             return
-        args = arg.split()
-        tail = args[-1]
-        # 末尾数字只有在候选数量范围内才当作序号，避免「点歌 1987」被截成「点歌 1」。
-        index = 0
-        if tail.isdigit() and 1 <= int(tail) <= self.cfg.real_song_limit:
-            index = int(tail)
-            song_name = arg[: -len(tail)].strip()
-        else:
-            song_name = arg.strip()
+        song_name = arg.strip()
         if not song_name:
             yield event.plain_result("未指定歌名")
             return
@@ -179,15 +155,7 @@ class MusicPlugin(Star):
             return
         selected_player = player
 
-        # 仅当用户显式带序号（如「点歌 青花 2」）时才直接发送；
-        # 其余情况一律展示候选列表，即使只有一条结果也不自动播放。
-        if index and 0 <= index <= len(songs):
-            selected_song = songs[int(index) - 1]
-            await self.sender.send_song(event, selected_player, selected_song)
-            event.stop_event()
-            return
-
-        # 未提输入序号，等待用户选择歌曲
+        # 一律展示候选列表，等待用户选择；不支持「点歌 歌名 序号」直接出歌。
         selection_mode = await self.sender.send_song_selection(
             event=event, songs=songs, player=selected_player
         )
@@ -325,7 +293,7 @@ class MusicPlugin(Star):
 
         Args:
             song_name(string): 歌曲名称或包含歌手的关键词
-            platform(string): 音源标识或显示名称，例如 netease、kuwo、qqmusic、kugou。指定后仅使用该音源；留空时按音源优先级回退。
+            platform(string): 音源标识或显示名称，例如 kuwo、qqmusic。指定后仅使用该音源；留空时按音源优先级回退。
             artist(string): 可选的指定歌手。填写后只接受歌手匹配的结果。
             send_mode(string): 可选的本次发送方式，支持 record_local、text，默认留空使用用户自定义顺序。
         """

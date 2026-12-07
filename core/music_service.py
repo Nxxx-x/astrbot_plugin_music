@@ -8,7 +8,6 @@ from astrbot.api import logger
 from .config import PluginConfig
 from .model import Playlist, Song
 from .platform import BaseMusicPlayer
-from .platform.kugou.kugou_login import KuGouLogin
 from .platform.qqmusic.qqmusic_login import QQMusicLogin
 
 
@@ -41,7 +40,6 @@ class MusicService:
         self.cfg = config
         self.players: list[BaseMusicPlayer] = []
         self.qqmusic_login = QQMusicLogin(config)
-        self.kugou_login = KuGouLogin(config)
 
     async def initialize(self) -> None:
         """Instantiate enabled sources once and clean up partial initialization.
@@ -62,14 +60,10 @@ class MusicService:
 
     async def close(self) -> None:
         """Cancel login sessions and close sources, continuing after failures."""
-        for name, login in (
-            ("qqmusic", self.qqmusic_login),
-            ("kugou", self.kugou_login),
-        ):
-            try:
-                await login.close()
-            except Exception:
-                logger.exception(f"Failed to close music login {name}")
+        try:
+            await self.qqmusic_login.close()
+        except Exception:
+            logger.exception("Failed to close music login qqmusic")
         for player in self.players:
             try:
                 await player.close()
@@ -86,7 +80,7 @@ class MusicService:
         """Start a QR login through callbacks shared by chat and web entry points.
 
         Args:
-            platform: Login provider identifier, qqmusic or kugou.
+            platform: Login provider identifier, qqmusic.
             on_qr: Callback receiving PNG image bytes for display or storage.
             on_message: Callback receiving login results and errors, including
                 messages delivered by polling after this method returns.
@@ -95,7 +89,7 @@ class MusicService:
             ValueError: If the provider does not support QR login.
         """
         platform = platform.strip().lower()
-        login = {"qqmusic": self.qqmusic_login, "kugou": self.kugou_login}.get(platform)
+        login = {"qqmusic": self.qqmusic_login}.get(platform)
         if login is None:
             raise ValueError(f"QR login is unsupported for music source: {platform}")
         await login.start(on_qr, on_message)
@@ -155,12 +149,8 @@ class MusicService:
         detected: set[str] = set()
         if reference.startswith(("http://", "https://")):
             hostname = (urlparse(reference).hostname or "").lower()
-            if hostname in {"music.163.com", "m.music.163.com"}:
-                detected = {"netease"}
-            elif hostname == "y.qq.com" or hostname.endswith(".y.qq.com"):
+            if hostname == "y.qq.com" or hostname.endswith(".y.qq.com"):
                 detected = {"qqmusic"}
-            elif hostname == "kugou.com" or hostname.endswith(".kugou.com"):
-                detected = {"kugou"}
             elif hostname == "kuwo.cn" or hostname.endswith(".kuwo.cn"):
                 detected = {"kuwo"}
         if not detected:

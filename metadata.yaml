@@ -2,5 +2,5 @@ name: astrbot_plugin_music
 display_name: 聚合点歌
 desc: 高性能低耦合的点歌插件, 仅适配QQ官方机器人，支持AI点歌、语音播放、歌词、多音源、无需VIP
 help: 略
-version: v1.1.2
+version: v1.2.0
 author: 小雨季

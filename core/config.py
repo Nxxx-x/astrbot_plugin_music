@@ -159,10 +159,8 @@ class MusicPlayerItem(ConfigNode):
 class MusicPlayerConfig(ConfigNodeContainer):
     """Typed collection of configured music source platforms."""
 
-    netease: MusicPlayerItem
     kuwo: MusicPlayerItem
     qqmusic: MusicPlayerItem
-    kugou: MusicPlayerItem
 
     def __init__(self, nodes: list[dict[str, Any]]):
         super().__init__(nodes, item_cls=MusicPlayerItem)
