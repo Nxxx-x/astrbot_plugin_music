@@ -204,8 +204,10 @@ class PluginConfig(ConfigNode):
         self.temp_dir = Path(get_astrbot_temp_path())
 
         self._select_modes = [
-            m.split("(", 1)[0].strip() for m in self.search_config.select_modes
-        ]
+            m.split("(", 1)[0].strip()
+            for m in self.search_config.select_modes
+            if m.split("(", 1)[0].strip() != "single"
+        ] or ["button", "text", "image"]
         self._send_modes = self._load_send_modes()
         if not self.players_template:
             try:
@@ -303,8 +305,4 @@ class PluginConfig(ConfigNode):
 
     @property
     def real_song_limit(self) -> int:
-        return (
-            1
-            if self._select_modes and self._select_modes[0] == "single"
-            else self.search_config.song_limit
-        )
+        return self.search_config.song_limit

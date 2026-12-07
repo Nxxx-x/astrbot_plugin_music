@@ -441,8 +441,7 @@ class MusicSender:
                 if mode == "text":
                     await self._send_song_selection_text(event, songs, player)
                     return mode
-                if mode != "single":
-                    logger.warning(f"Unknown song selection mode: {mode}")
+                logger.warning(f"Unknown song selection mode: {mode}")
             except Exception as e:
                 logger.warning(f"Song selection mode '{mode}' failed: {e}")
 

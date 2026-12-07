@@ -150,8 +150,14 @@ class MusicPlugin(Star):
         if not self.music_service.players or (not is_generic_search and player is None):
             return
         args = arg.split()
-        index: int = int(args[-1]) if args[-1].isdigit() else 0
-        song_name = arg.removesuffix(str(index))
+        tail = args[-1]
+        # 末尾数字只有在候选数量范围内才当作序号，避免「点歌 1987」被截成「点歌 1」。
+        index = 0
+        if tail.isdigit() and 1 <= int(tail) <= self.cfg.real_song_limit:
+            index = int(tail)
+            song_name = arg[: -len(tail)].strip()
+        else:
+            song_name = arg.strip()
         if not song_name:
             yield event.plain_result("未指定歌名")
             return
@@ -173,11 +179,8 @@ class MusicPlugin(Star):
             return
         selected_player = player
 
-        # 单曲模式
-        if len(songs) == 1:
-            index = 1
-
-        # 输入了序号，直接发送歌曲
+        # 仅当用户显式带序号（如「点歌 青花 2」）时才直接发送；
+        # 其余情况一律展示候选列表，即使只有一条结果也不自动播放。
         if index and 0 <= index <= len(songs):
             selected_song = songs[int(index) - 1]
             await self.sender.send_song(event, selected_player, selected_song)

@@ -12,7 +12,7 @@
         "items": {
             "song_limit": {
                 "description": "搜索歌曲数量限制",
-                "hint": "每次搜索返回的候选歌曲数量；单曲模式时会自动只取 1 首。",
+                "hint": "每次搜索返回的候选歌曲数量，点歌时按此数量展示候选列表。",
                 "type": "int",
                 "slider": {
                     "min": 1,
@@ -29,13 +29,12 @@
             },
             "select_modes": {
                 "description": "选择模式",
-                "hint": "按列表顺序尝试选歌展示模式；单曲模式需要放在第一位。",
+                "hint": "按列表顺序尝试选歌展示模式，点歌后先展示候选列表，由用户选择具体歌曲。",
                 "type": "list",
                 "options": [
                     "button(按钮模式)",
                     "image(图片模式)",
-                    "text(文本模式)",
-                    "single(单曲模式)"
+                    "text(文本模式)"
                 ],
                 "default": [
                     "button(按钮模式)",
