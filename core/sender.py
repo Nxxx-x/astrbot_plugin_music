@@ -37,6 +37,9 @@ from .music_service import MusicService
 from .platform import BaseMusicPlayer
 from .song_renderer import CardRenderer
 
+# QQ 官方机器人语音条时长上限（毫秒）：5 分钟。
+VOICE_MAX_DURATION_MS = 300_000
+
 
 class MusicSender:
     def __init__(
@@ -482,6 +485,17 @@ class MusicSender:
         if not song.audio_url or not song.cover_url:
             song = await player.fetch_extra(song)
 
+        # QQ 官方机器人语音条时长上限为 5 分钟，超长歌曲服务端会拒绝上传，
+        # 这里直接跳过语音模式、降级为文本，避免触发无意义的服务端重试。
+        if song.duration is not None and song.duration > VOICE_MAX_DURATION_MS:
+            if any(mode == "record_local" for mode in target_modes):
+                logger.info(
+                    f"【{song.name}】时长 {song.duration / 1000:.0f} 秒超过 5 分钟，"
+                    "语音模式不可用，降级为文本模式"
+                )
+            target_modes = ["text"]
+            needs_audio = False
+
         if needs_audio and not song.audio_url and target_modes:
             await event.send(event.plain_result(f"【{song.name}】音频获取失败"))
             return False
@@ -492,7 +506,6 @@ class MusicSender:
             f"音频链接：{song.audio_url}, 封面链接：{song.cover_url}"
         )
         sent = False
-        target_modes = modes if modes is not None else self.cfg.real_send_modes
 
         for mode in target_modes:
             if not self._is_mode_supported(mode):
