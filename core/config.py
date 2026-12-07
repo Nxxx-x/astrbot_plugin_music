@@ -174,7 +174,6 @@ class MusicPlayerConfig(ConfigNodeContainer):
 
 class SearchConfig(ConfigNode):
     song_limit: int
-    artist_match: bool
     select_modes: list[str]
     cards_per_row: int
     timeout: int

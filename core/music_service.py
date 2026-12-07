@@ -247,13 +247,10 @@ class MusicService:
     def _pick_best_song(
         self, query: str, songs: list[Song], artist: str | None = None
     ) -> Song | None:
-        """Select the best candidate by title, falling back to an artist match.
+        """Select the best candidate by title.
 
         A candidate matches by title when its title and the query contain each
-        other, which covers both "song" and "song artist" inputs. When no title
-        matches, a query that equals or contains an artist name (for example
-        "周杰伦") accepts that artist's songs, so artist-only requests resolve
-        instead of reporting no reliable match.
+        other, which covers both "song" and "song artist" inputs.
 
         Args:
             query: User-provided song title, optionally followed by an artist.
@@ -274,10 +271,7 @@ class MusicService:
         if not normalized_query:
             return songs[0] if not expected_artist else None
 
-        allow_artist_match = self.cfg.search_config.artist_match is not False
-
         title_matches: list[tuple[int, Song]] = []
-        artist_matches: list[tuple[int, Song]] = []
         for song in songs:
             title = normalize(song.name or "")
             singer = normalize(song.artists or "")
@@ -289,15 +283,6 @@ class MusicService:
             elif normalized_query in title:
                 extra_query = ""
             else:
-                # 歌名未命中时，允许搜索词与歌手名互相包含，作为兜底匹配。
-                if (
-                    allow_artist_match
-                    and len(normalized_query) >= 2
-                    and len(singer) >= 2
-                    and (normalized_query in singer or singer in normalized_query)
-                ):
-                    score = 100 if singer == normalized_query else 10
-                    artist_matches.append((score, song))
                 continue
 
             if expected_artist and expected_artist not in singer:
@@ -315,13 +300,6 @@ class MusicService:
 
         if title_matches:
             return max(title_matches, key=lambda match: match[0])[1]
-        if artist_matches:
-            best_song = max(artist_matches, key=lambda match: match[0])[1]
-            logger.debug(
-                f"Artist-only query {query!r} matched "
-                f"{best_song.name!r} / {best_song.artists!r}"
-            )
-            return best_song
         return None
 
     async def search_songs(

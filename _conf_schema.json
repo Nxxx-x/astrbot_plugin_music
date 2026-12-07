@@ -15,12 +15,6 @@
                 },
                 "default": 5
             },
-            "artist_match": {
-                "description": "歌手名兜底匹配",
-                "hint": "开启后，搜索词与歌手名匹配时（如「点歌 周杰伦」）也会视为有效结果并返回该歌手的候选歌曲；关闭则只按歌名匹配。",
-                "type": "bool",
-                "default": true
-            },
             "select_modes": {
                 "description": "选择模式",
                 "hint": "按列表顺序尝试选歌展示模式，点歌后先展示候选列表，由用户选择具体歌曲。",
