@@ -32,7 +32,6 @@ from astrbot.core.platform.sources.qqofficial.qqofficial_platform_adapter import
 from astrbot.core.star.context import Context
 
 from .config import SUPPORTED_SEND_MODES, PluginConfig
-from .lyrics_renderer import LyricsRenderer
 from .model import Song
 from .music_service import MusicService
 from .platform import BaseMusicPlayer
@@ -44,7 +43,6 @@ class MusicSender:
         self,
         config: PluginConfig,
         context: Context,
-        lyrics_renderer: LyricsRenderer,
         song_renderer: CardRenderer,
         music_service: MusicService,
     ):
@@ -53,13 +51,11 @@ class MusicSender:
         Args:
             config: Plugin configuration.
             context: AstrBot context used for platform interactions.
-            lyrics_renderer: Renderer for lyric images.
             song_renderer: Renderer for candidate menus.
             music_service: Service owned and managed by the plugin lifecycle.
         """
         self.cfg = config
         self.context = context
-        self.lyrics_renderer = lyrics_renderer
         self.song_renderer = song_renderer
         self.music_service = music_service
         self._selection_message_ids: dict[str, str | int] = {}
@@ -466,25 +462,6 @@ class MusicSender:
             return True
         except Exception as e:
             logger.error(f"文本模式发送歌曲失败: {e}")
-            return False
-
-    async def send_lyrics(
-        self, event: AstrMessageEvent, player: BaseMusicPlayer, song: Song
-    ) -> bool:
-        """发歌词"""
-        if not song.lyrics:
-            await player.fetch_lyrics(song)
-        if song.lyrics:
-            await player.resolve_lyrics(song)
-        if not song.lyrics:
-            logger.error(f"【{song.name}】歌词获取失败")
-            return False
-        try:
-            image = self.lyrics_renderer.draw_lyrics(song.lyrics)
-            await event.send(MessageChain(chain=[Image.fromBytes(image)]))
-            return True
-        except Exception as e:
-            logger.error(f"【{song.name}】歌词渲染/发送失败: {e}")
             return False
 
     @staticmethod

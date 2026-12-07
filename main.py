@@ -1,4 +1,3 @@
-import shlex
 import traceback
 
 from astrbot.api import logger
@@ -12,8 +11,7 @@ from astrbot.core.utils.session_waiter import (
     session_waiter,
 )
 
-from .core.config import SUPPORTED_SEND_MODES, PluginConfig
-from .core.lyrics_renderer import LyricsRenderer
+from .core.config import PluginConfig
 from .core.music_service import MusicService
 from .core.platform import BaseMusicPlayer
 from .core.public_api import MusicApi
@@ -27,13 +25,11 @@ class MusicPlugin(Star):
         super().__init__(context)
         self.context = context
         self.cfg = PluginConfig(config, context)
-        self.lyrics_renderer = LyricsRenderer(self.cfg)
         self.song_renderer = CardRenderer(self.cfg)
         self.music_service = MusicService(self.cfg)
         self.sender = MusicSender(
             self.cfg,
             self.context,
-            self.lyrics_renderer,
             self.song_renderer,
             self.music_service,
         )
@@ -95,11 +91,6 @@ class MusicPlugin(Star):
         finally:
             event.stop_event()
 
-    @filter.command("一起听")
-    async def share_listening_link(self, event: AstrMessageEvent):
-        """发送听歌房链接。"""
-        yield event.plain_result(self.cfg.listening_room_url)
-
     @filter.command("点歌")
     async def search_song(self, event: AstrMessageEvent):
         """点歌 <歌手歌名>, 也可用命令：酷我点歌 QQ点歌..."""
@@ -115,15 +106,6 @@ class MusicPlugin(Star):
         cmd, _, arg = text.partition(" ")
         cmd = cmd.lower()
         if cmd != "点歌" and cmd not in self.trigger_routes:
-            # 无前缀触发「查歌词」「一起听」；唤醒消息交由 filter.command 处理
-            if not event.is_at_or_wake_command:
-                if cmd in ("查歌词", "查看歌词") and arg:
-                    async for result in self._do_query_lyrics(event, arg):
-                        yield result
-                    event.stop_event()
-                elif cmd == "一起听":
-                    yield event.plain_result(self.cfg.listening_room_url)
-                    event.stop_event()
             return
         if not arg:
             return
@@ -203,122 +185,4 @@ class MusicPlugin(Star):
             logger.error(traceback.format_exc())
             logger.error("点歌发生错误" + str(e))
 
-        event.stop_event()
-
-    @filter.command("查歌词", alias={"查看歌词"})
-    async def query_lyrics(self, event: AstrMessageEvent, song_name: str):
-        """查歌词 <歌名> [-歌手] [-音源]"""
-        async for result in self._do_query_lyrics(event, song_name):
-            yield result
-
-    async def _do_query_lyrics(self, event: AstrMessageEvent, song_name: str):
-        """查歌词核心逻辑，供命令触发与无前缀触发共用。"""
-        try:
-            args = shlex.split(song_name)
-        except ValueError:
-            yield event.plain_result(
-                "参数格式无效，请使用：查歌词 歌名 [-歌手] [-音源]"
-            )
-            return
-
-        artist_parts = []
-        requested_platform = ""
-        while args and args[-1].startswith("-"):
-            option = args.pop()[1:]
-            if not option:
-                continue
-            if self.music_service.get_player(option):
-                requested_platform = option
-            else:
-                artist_parts.insert(0, option)
-
-        query = " ".join(args).strip()
-        if not query:
-            yield event.plain_result("请提供要查询的歌名")
-            return
-        if requested_platform and not self.music_service.get_player(requested_platform):
-            yield event.plain_result(f"音源“{requested_platform}”不可用")
-            return
-        result = await self.music_service.find_lyrics(
-            query, artist=" ".join(artist_parts), platform=requested_platform
-        )
-        if result.player is not None and result.best_song is not None:
-            await self.sender.send_lyrics(event, result.player, result.best_song)
-            return
-        yield event.plain_result("未找到匹配的歌曲或歌词")
-
-    @filter.llm_tool()
-    async def query_lyrics_by_name(
-        self,
-        event: AstrMessageEvent,
-        song_name: str,
-        platform: str = "",
-        artist: str = "",
-    ):
-        """根据歌名搜索歌词，可指定歌手和优先音源。
-
-        Args:
-            song_name(string): 歌曲名称或搜索关键词，可包含歌手名。
-            platform(string): 优先使用的音源标识或显示名称；未找到匹配歌曲或歌词时，
-                会按音源优先级尝试其他已启用音源。
-            artist(string): 可选歌手名；填写后只接受歌手匹配的搜索结果。
-        """
-        requested_platform = platform.strip()
-        if requested_platform and not self.music_service.get_player(requested_platform):
-            return f"音源“{requested_platform}”不可用"
-        result = await self.music_service.find_lyrics(
-            song_name, artist=artist, platform=requested_platform
-        )
-        player, song = result.player, result.best_song
-        if player is not None and song is not None:
-            await self.sender.send_lyrics(event, player, song)
-            return (
-                f"音源：{player.platform.display_name}({player.platform.name})\n "
-                f"歌曲：{song.name}\n"
-                f"作者：{song.artists}\n"
-                f"歌词：\n{song.lyrics}"
-            )
-        return "未找到匹配的歌曲或歌词"
-
-    @filter.llm_tool()
-    async def play_song_by_name(
-        self,
-        event: AstrMessageEvent,
-        song_name: str,
-        platform: str = "",
-        artist: str = "",
-        send_mode: str = "",
-    ):
-        """当用户想听歌时，根据歌名（可含歌手）搜索并播放音乐。
-
-        Args:
-            song_name(string): 歌曲名称或包含歌手的关键词
-            platform(string): 音源标识或显示名称，例如 kuwo、qqmusic。指定后仅使用该音源；留空时按音源优先级回退。
-            artist(string): 可选的指定歌手。填写后只接受歌手匹配的结果。
-            send_mode(string): 可选的本次发送方式，支持 record_local、text，默认留空使用用户自定义顺序。
-        """
-        if send_mode and send_mode not in SUPPORTED_SEND_MODES:
-            return f"不支持的发送方式：{send_mode}"
-        send_modes = [send_mode] if send_mode else self.cfg.real_send_modes
-        if platform and not self.music_service.get_player(platform):
-            return f"音源「{platform}」不可用；指定音源时不会自动回退"
-        result = await self.music_service.search_songs(
-            song_name, artist=artist, platform=platform, fallback=False
-        )
-        selected_song, selected_player = result.best_song, result.player
-
-        if not selected_song or not selected_player:
-            attempted = "、".join(result.attempted_sources) or "无可用音源"
-            return (
-                f"未找到与《{song_name}》"
-                f"{f'（{artist}演唱）' if artist else ''}可靠匹配的歌曲；"
-                f"已尝试音源：{attempted}"
-            )
-
-        platform_name = f"{selected_player.platform.display_name}（{selected_player.platform.name}）"
-        sent = await self.sender.send_song(
-            event, selected_player, selected_song, modes=send_modes
-        )
-        if not sent:
-            return f"音源「{platform_name}」发送《{selected_song.name}》失败"
         event.stop_event()
