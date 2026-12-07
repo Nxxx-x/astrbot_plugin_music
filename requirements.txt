@@ -1,0 +1,3 @@
+# Dependencies already provided by AstrBot do not need to be listed here.
+beautifulsoup4
+mutagen>=1.47

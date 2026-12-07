@@ -1,0 +1,333 @@
+{
+    "listening_room_url": {
+        "description": "听歌房链接",
+        "type": "string",
+        "invisible": true,
+        "default": ""
+    },
+    "search_config": {
+        "description": "搜歌配置",
+        "hint": "配置音源优先级、搜索结果数量以及候选歌曲的展示和等待方式。",
+        "type": "object",
+        "items": {
+            "song_limit": {
+                "description": "搜索歌曲数量限制",
+                "hint": "每次搜索返回的候选歌曲数量；单曲模式时会自动只取 1 首。",
+                "type": "int",
+                "slider": {
+                    "min": 1,
+                    "max": 20,
+                    "step": 1
+                },
+                "default": 5
+            },
+            "artist_match": {
+                "description": "歌手名兜底匹配",
+                "hint": "开启后，搜索词与歌手名匹配时（如「点歌 周杰伦」）也会视为有效结果并返回该歌手的候选歌曲；关闭则只按歌名匹配。",
+                "type": "bool",
+                "default": true
+            },
+            "select_modes": {
+                "description": "选择模式",
+                "hint": "按列表顺序尝试选歌展示模式；单曲模式需要放在第一位。",
+                "type": "list",
+                "options": [
+                    "button(按钮模式)",
+                    "image(图片模式)",
+                    "text(文本模式)",
+                    "single(单曲模式)"
+                ],
+                "default": [
+                    "button(按钮模式)",
+                    "text(文本模式)",
+                    "image(图片模式)"
+                ]
+            },
+            "cards_per_row": {
+                "description": "候选菜单的列数",
+                "hint": "图片模式下每行显示的歌曲数量。",
+                "type": "int",
+                "slider": {
+                    "min": 1,
+                    "max": 5,
+                    "step": 1
+                },
+                "default": 3
+            },
+            "timeout": {
+                "description": "选歌等待超时时长（秒）",
+                "hint": "用户收到文本或图片候选列表后，等待其回复序号的最长时间；按钮选择不受此项影响。",
+                "type": "int",
+                "slider": {
+                    "min": 30,
+                    "max": 300,
+                    "step": 10
+                },
+                "default": 30
+            },
+            "recall_select": {
+                "description": "点歌成功后撤回选歌消息",
+                "hint": "仅在歌曲发送成功后尝试撤回候选列表消息；是否支持取决于当前消息平台。",
+                "type": "bool",
+                "default": true
+            }
+        }
+    },
+    "send_config": {
+        "description": "发歌配置",
+        "hint": "配置歌曲的发送方式。仅适用于 QQ 官方机器人适配器。",
+        "type": "object",
+        "items": {
+            "send_modes": {
+                "description": "发送模式",
+                "hint": "按列表顺序尝试发送方式，失败时自动尝试下一种；仅保留本地语音与文本",
+                "type": "list",
+                "options": [
+                    "record_local(本地语音)",
+                    "text(文本模式)"
+                ],
+                "default": [
+                    "record_local(本地语音)",
+                    "text(文本模式)"
+                ]
+            }
+        }
+    },
+    "players_template": {
+        "description": "音乐音源",
+        "type": "template_list",
+        "hint": "每项对应一个音源。只有已添加且启用的音源会注册；添加新音源时请勿重复添加相同平台。",
+        "templates": {
+            "netease": {
+                "name": "网易云音乐",
+                "items": {
+                    "priority": {
+                        "description": "优先级",
+                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
+                        "type": "int",
+                        "slider": {
+                            "min": 1,
+                            "max": 100,
+                            "step": 1
+                        },
+                        "default": 1
+                    },
+                    "enable": {
+                        "description": "启用此音源",
+                        "hint": "关闭后此音源不会参与命令匹配或搜索",
+                        "type": "bool",
+                        "default": true
+                    },
+                    "trigger_words": {
+                        "description": "触发词",
+                        "hint": "输入该音源的点歌触发词，支持定义多个触发词",
+                        "type": "list",
+                        "default": [
+                            "网易点歌"
+                        ]
+                    },
+                    "cookies": {
+                        "description": "Cookies",
+                        "hint": "预留的登录态配置；当前网易云音源实现暂不读取此字段。",
+                        "type": "text",
+                        "invisible": true,
+                        "default": ""
+                    },
+                    "proxy": {
+                        "description": "代理地址",
+                        "hint": "此地址仅用于该音源的网络请求；留空表示直连。示例：http://127.0.0.1:7890。",
+                        "type": "string",
+                        "default": ""
+                    },
+                    "enc_sec_key": {
+                        "description": "网易云评论密钥",
+                        "hint": "内置评论接口参数，请保持默认值。",
+                        "type": "string",
+                        "invisible": true,
+                        "default": "45c8bcb07e69c6b545d3045559bd300db897509b8720ee2b45a72bf2d3b216ddc77fb10daec4ca54b466f2da1ffac1e67e245fea9d842589dc402b92b262d3495b12165a721aed880bf09a0a99ff94c959d04e49085dc21c78bbbe8e3331827c0ef0035519e89f097511065643120cbc478f9c0af96400ba4649265781fc9079"
+                    },
+                    "enc_params": {
+                        "description": "网易云评论参数",
+                        "hint": "内置评论接口参数，请保持默认值。",
+                        "type": "string",
+                        "invisible": true,
+                        "default": "D33zyir4L/58v1qGPcIPjSee79KCzxBIBy507IYDB8EL7jEnp41aDIqpHBhowfQ6iT1Xoka8jD+0p44nRKNKUA0dv+n5RWPOO57dZLVrd+T1J/sNrTdzUhdHhoKRIgegVcXYjYu+CshdtCBe6WEJozBRlaHyLeJtGrABfMOEb4PqgI3h/uELC82S05NtewlbLZ3TOR/TIIhNV6hVTtqHDVHjkekrvEmJzT5pk1UY6r0="
+                    }
+                }
+            },
+            "kuwo": {
+                "name": "酷我音乐",
+                "items": {
+                    "priority": {
+                        "description": "优先级",
+                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
+                        "type": "int",
+                        "slider": {
+                            "min": 1,
+                            "max": 100,
+                            "step": 1
+                        },
+                        "default": 15
+                    },
+                    "enable": {
+                        "description": "启用此音源",
+                        "hint": "关闭后此音源不会参与命令匹配或搜索。",
+                        "type": "bool",
+                        "default": true
+                    },
+                    "trigger_words": {
+                        "description": "触发词",
+                        "hint": "输入该音源的点歌触发词，支持定义多个触发词。",
+                        "type": "list",
+                        "default": [
+                            "酷我点歌"
+                        ]
+                    },
+                    "quality": {
+                        "description": "文件音质",
+                        "hint": "仅文件模式使用此音质；语音模式固定使用标准音质。高音质不可用时会自动回退。MFLAC 解密需要安装 nonebot-plugin-kuwo Rust 扩展。",
+                        "type": "string",
+                        "options": [
+                            "standard",
+                            "exhigh",
+                            "lossless",
+                            "hires",
+                            "hifi",
+                            "sur",
+                            "jymaster"
+                        ],
+                        "labels": [
+                            "标准（128K MP3）",
+                            "较高（320K MP3）",
+                            "无损（2000K FLAC）",
+                            "Hi-Res（4000K FLAC）",
+                            "HiFi（20201K MFLAC）",
+                            "环绕声（20501K MFLAC）",
+                            "母带（20900K MFLAC）"
+                        ],
+                        "subtitles": [
+                            "",
+                            "",
+                            "",
+                            "需额外依赖",
+                            "需额外依赖",
+                            "需额外依赖",
+                            "需额外依赖"
+                        ],
+                        "default": "lossless"
+                    },
+                    "proxy": {
+                        "description": "代理地址",
+                        "hint": "此地址用于酷我搜索、详情和歌曲直链请求；留空表示直连。示例：http://127.0.0.1:7890。",
+                        "type": "string",
+                        "default": ""
+                    }
+                }
+            },
+            "qqmusic": {
+                "name": "QQ 音乐",
+                "items": {
+                    "priority": {
+                        "description": "优先级",
+                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
+                        "type": "int",
+                        "slider": {
+                            "min": 1,
+                            "max": 100,
+                            "step": 1
+                        },
+                        "default": 20
+                    },
+                    "enable": {
+                        "description": "启用此音源",
+                        "hint": "关闭后此音源不会参与命令匹配或搜索。",
+                        "type": "bool",
+                        "default": true
+                    },
+                    "trigger_words": {
+                        "description": "触发词",
+                        "hint": "输入该音源的点歌触发词，支持定义多个触发词",
+                        "type": "list",
+                        "default": [
+                            "QQ点歌"
+                        ]
+                    },
+                    "uin": {
+                        "description": "绑定 QQ 号",
+                        "hint": "选填。登录后用于提升完整歌曲和高音质取链成功率；匿名搜索不依赖此项。",
+                        "type": "string",
+                        "default": "10001"
+                    },
+                    "cookies": {
+                        "description": "QQ 音乐 Cookies",
+                        "hint": "选填。可填写网页端 QQ 音乐 Cookie；仅包含有效 qqmusic_key 或 qm_keyst 的 Cookie 会被发送。",
+                        "type": "text",
+                        "default": ""
+                    },
+                    "quality": {
+                        "description": "文件音质",
+                        "hint": "仅文件模式使用此音质；语音使用标准音质。所选音质不可用时自动回退到标准音质。",
+                        "type": "string",
+                        "options": [
+                            "standard",
+                            "exhigh",
+                            "lossless"
+                        ],
+                        "labels": [
+                            "标准（128K）",
+                            "较高（320K）",
+                            "无损（FLAC）"
+                        ],
+                        "default": "lossless"
+                    },
+                    "proxy": {
+                        "description": "代理地址",
+                        "hint": "此地址仅用于该音源的网络请求；留空表示直连。示例：http://127.0.0.1:7890。",
+                        "type": "string",
+                        "default": ""
+                    }
+                }
+            },
+            "kugou": {
+                "name": "酷狗音乐",
+                "items": {
+                    "priority": {
+                        "description": "优先级",
+                        "hint": "数值越小越优先；未指定平台的“点歌”会按优先级依次回退。重复优先级会自动调整，音源配置按优先级排序。",
+                        "type": "int",
+                        "slider": {
+                            "min": 1,
+                            "max": 100,
+                            "step": 1
+                        },
+                        "default": 30
+                    },
+                    "enable": {
+                        "description": "启用此音源",
+                        "type": "bool",
+                        "default": true
+                    },
+                    "trigger_words": {
+                        "description": "触发词",
+                        "hint": "直接通过酷狗音乐接口搜索和播放的点歌触发词。",
+                        "type": "list",
+                        "default": [
+                            "酷狗点歌"
+                        ]
+                    },
+                    "cookies": {
+                        "description": "酷狗 Cookies",
+                        "hint": "可选。提供酷狗登录态以访问受限歌曲",
+                        "type": "text",
+                        "default": ""
+                    },
+                    "proxy": {
+                        "description": "代理地址",
+                        "type": "string",
+                        "default": ""
+                    }
+                }
+            }
+        }
+    }
+}
